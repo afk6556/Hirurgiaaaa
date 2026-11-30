@@ -120,6 +120,7 @@ let remote = {};          // общее состояние комнаты (дл�
 let local = {};           // своё состояние (для режима «отдельно»)
 let draft = {};           // черновик таблиц соответствия (только у себя)
 let NAME = localStorage.getItem('kos_name') || '';
+const MEMBER_ID = Math.random().toString(36).slice(2, 10);
 
 /* ---------- утилиты ---------- */
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -336,7 +337,8 @@ function renderRoomBar() {
   const bar = $('roombar');
   if (!ROOM) { bar.classList.add('hidden'); return; }
   bar.classList.remove('hidden');
-  bar.innerHTML = '<span>Комната <b>' + ROOM + '</b></span>' +
+  const cnt = Object.keys((remote && remote.members) || {}).length;
+  bar.innerHTML = '<span>Комната <b>' + ROOM + '</b> · в группе: <b>' + cnt + '</b></span>' +
     '<button class="btn small modebtn ' + (MODE === 'local' ? 'on' : '') + '" data-m="local">Отдельно</button>' +
     '<button class="btn small modebtn ' + (MODE === 'shared' ? 'on' : '') + '" data-m="shared">Вместе</button>' +
     '<button class="btn small reset" id="resetBtn">↻ Начать заново</button>' +
@@ -382,13 +384,19 @@ function startWith(seed, roomCode) {
 }
 
 function listenRoom() {
+  const mref = db.ref('rooms/' + ROOM + '/members/' + MEMBER_ID);
+  mref.set({ n: NAME || 'участник', t: Date.now() });
+  mref.onDisconnect().remove();
   const ref = db.ref('rooms/' + ROOM);
   ref.on('value', snap => { remote = snap.val() || {}; if (V) render(); });
   db.ref('rooms/' + ROOM + '/chat').limitToLast(200).on('child_added', snap => addMsg(snap.val()));
 }
 
 function leaveRoom() {
-  if (ROOM) { db.ref('rooms/' + ROOM).off(); db.ref('rooms/' + ROOM + '/chat').off(); }
+  if (ROOM) {
+    db.ref('rooms/' + ROOM + '/members/' + MEMBER_ID).remove();
+    db.ref('rooms/' + ROOM).off(); db.ref('rooms/' + ROOM + '/chat').off();
+  }
   ROOM = null; MODE = 'local'; V = null; remote = {}; $('msgs').innerHTML = '';
   $('code').value = '';
   render();
