@@ -348,7 +348,15 @@ function renderMatch() {
 /* ---------- панель комнаты ---------- */
 function renderRoomBar() {
   const bar = $('roombar');
-  if (!ROOM) { bar.classList.add('hidden'); return; }
+  if (!ROOM) {
+    bar.classList.remove('hidden');
+    bar.innerHTML = '<span>Один</span>' +
+      '<button class="btn small reset" id="resetBtn">↻ Начать заново</button>' +
+      '<button class="btn small" id="leaveBtn">Выйти в меню</button>';
+    $('resetBtn').onclick = resetCurrent;
+    $('leaveBtn').onclick = () => { if (confirm('Выйти в меню? Все ответы будут стёрты.')) leaveRoom(); };
+    return;
+  }
   bar.classList.remove('hidden');
   const cnt = Object.keys((remote && remote.members) || {}).length;
   bar.innerHTML = '<span>Комната <b>' + ROOM + '</b> · в группе: <b>' + cnt + '</b></span>' +
@@ -489,6 +497,13 @@ async function restoreSession() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) {}
   if (!s || s.seed == null) { render(); return; }
+  let navType = '';
+  try { navType = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch (e) {}
+  if (navType === 'reload' && !s.room) {
+    // человек подтвердил обновление страницы — одиночный тест начинается заново
+    try { localStorage.removeItem('kos_local_solo'); localStorage.removeItem('kos_draft_solo'); } catch (e) {}
+    clearSession(); render(); return;
+  }
   if (s.room) {
     try {
       const snap = await db.ref('rooms/' + s.room + '/seed').once('value');
