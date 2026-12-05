@@ -364,12 +364,17 @@ function renderMatch() {
 /* ---------- панель комнаты ---------- */
 function renderRoomBar() {
   const bar = $('roombar');
-  if (!ROOM) { bar.classList.add('hidden'); return; }
+  if (!V) { bar.classList.add('hidden'); return; }
   bar.classList.remove('hidden');
   const cnt = Object.keys((remote && remote.members) || {}).length;
-  bar.innerHTML = '<span>Комната <b>' + ROOM + '</b> · в группе: <b>' + cnt + '</b></span>' +
-    '<button class="btn small modebtn ' + (MODE === 'local' ? 'on' : '') + '" data-m="local">Отдельно</button>' +
-    '<button class="btn small modebtn ' + (MODE === 'shared' ? 'on' : '') + '" data-m="shared">Вместе</button>' +
+  const head = ROOM
+    ? '<span>Комната <b>' + ROOM + '</b> · в группе: <b>' + cnt + '</b></span>'
+    : '<span>Режим: <b>один</b></span>';
+  const modes = ROOM
+    ? '<button class="btn small modebtn ' + (MODE === 'local' ? 'on' : '') + '" data-m="local">Отдельно</button>' +
+      '<button class="btn small modebtn ' + (MODE === 'shared' ? 'on' : '') + '" data-m="shared">Вместе</button>'
+    : '';
+  bar.innerHTML = head + modes +
     '<button class="btn small reset" id="resetBtn">↻ Начать заново</button>' +
     '<button class="btn small" id="leaveBtn">Выйти</button>';
   bar.querySelectorAll('.modebtn').forEach(b => b.onclick = () => { MODE = b.dataset.m; render(); });
