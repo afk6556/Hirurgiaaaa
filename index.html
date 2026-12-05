@@ -439,9 +439,12 @@ function resetCurrent() {
     db.ref('rooms/' + ROOM + '/answers').remove();
     db.ref('rooms/' + ROOM + '/pos').remove();
   } else {
-    local = { seed: SEED, single: {}, fill: {}, match: {}, pos: { single: 0, fill: 0, match: 0 } };
+    const ns = Math.floor(Math.random() * 1e9);
+    localStorage.setItem('kos_solo_seed', String(ns));
     draft = {};
-    saveLocal();
+    startWith(ns, null);
+    window.scrollTo(0, 0);
+    return;
   }
   render(); window.scrollTo(0, 0);
 }
